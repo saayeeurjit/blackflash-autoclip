@@ -1,0 +1,84 @@
+databases:
+  - name: blackflash-autoclip-db
+    databaseName: blackflash_autoclip
+    user: blackflash_autoclip
+    plan: basic-256mb
+    region: singapore
+    ipAllowList: []
+
+services:
+  - type: web
+    name: blackflash-autoclip-web
+    runtime: docker
+    rootDir: .
+    dockerfilePath: ./Dockerfile
+    region: singapore
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: blackflash-autoclip-db
+          property: connectionString
+      - key: APP_SECRET
+        generateValue: true
+      - key: INGEST_TOKEN
+        generateValue: true
+      - key: DASHBOARD_USER
+        value: admin
+      - key: DASHBOARD_PASSWORD
+        generateValue: true
+      - key: YOUTUBE_API_KEY
+        sync: false
+      - key: TWITCH_CLIENT_ID
+        sync: false
+      - key: TWITCH_CLIENT_SECRET
+        sync: false
+      - key: TWITCH_GTA6_GAME_ID
+        sync: false
+      - key: S3_ENDPOINT_URL
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: S3_REGION
+        value: auto
+      - key: WHISPER_MODEL
+        value: tiny
+  - type: worker
+    name: blackflash-autoclip-worker
+    runtime: docker
+    rootDir: .
+    dockerfilePath: ./Dockerfile.worker
+    region: singapore
+    plan: starter
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: blackflash-autoclip-db
+          property: connectionString
+      - key: YOUTUBE_API_KEY
+        sync: false
+      - key: TWITCH_CLIENT_ID
+        sync: false
+      - key: TWITCH_CLIENT_SECRET
+        sync: false
+      - key: TWITCH_GTA6_GAME_ID
+        sync: false
+      - key: S3_ENDPOINT_URL
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: S3_REGION
+        value: auto
+      - key: WHISPER_MODEL
+        value: tiny
+      - key: DISCOVERY_INTERVAL_SECONDS
+        value: "300"
