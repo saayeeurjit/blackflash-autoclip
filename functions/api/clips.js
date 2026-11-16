@@ -1,0 +1,2 @@
+function ok(req,env){return Boolean(env.DASHBOARD_TOKEN && req.headers.get('Authorization')===`Bearer ${env.DASHBOARD_TOKEN}`)}
+export async function onRequestGet({request,env}){if(!ok(request,env))return Response.json({error:'Dashboard key required.'},{status:401});if(!env.DB)return Response.json({error:'D1 binding DB is missing.'},{status:503});const {results=[]}=await env.DB.prepare('SELECT id,title,source_name,duration_seconds,score,status,drive_url,created_at FROM clips ORDER BY created_at DESC LIMIT 100').all();return Response.json({clips:results});}
