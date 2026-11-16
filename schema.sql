@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS clips (id TEXT PRIMARY KEY,title TEXT NOT NULL,source_name TEXT,source_url TEXT,duration_seconds REAL,score REAL DEFAULT 0,status TEXT NOT NULL DEFAULT 'review' CHECK(status IN ('review','approved','rejected')),drive_file_id TEXT,drive_url TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX IF NOT EXISTS idx_clips_status_created ON clips(status,created_at DESC);
+CREATE TABLE IF NOT EXISTS sources (id TEXT PRIMARY KEY,platform TEXT NOT NULL,creator_name TEXT NOT NULL,channel_url TEXT,permission_confirmed INTEGER NOT NULL DEFAULT 0,enabled INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
