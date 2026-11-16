@@ -1,0 +1,1 @@
+export async function onRequestGet({ env }) { if (!env.DB) return Response.json({ok:false,error:'D1 binding DB is not configured.'},{status:503}); return Response.json({ok:true,message:'Black Flash workspace API is online.'}); }
