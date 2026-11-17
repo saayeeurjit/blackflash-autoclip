@@ -12,7 +12,7 @@ import os
 import re
 import sys
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import requests
@@ -23,6 +23,8 @@ TWITCH_SECRET = os.environ.get("TWITCH_CLIENT_SECRET", "")
 OUT = Path("discovery-results.json")
 TIMEOUT = 20
 MAX_PER_PLATFORM = 30
+# Rockstar announced GTA VI for 2026-11-19. Override only if the official date changes.
+GTA6_RELEASE_DATE = date.fromisoformat(os.environ.get("GTA6_RELEASE_DATE", "2026-11-19"))
 
 # Explicit GTA VI naming is required. Generic GTA streams are not enough.
 GTA6 = re.compile(r"\b(?:gta\s*(?:vi|6)|grand theft auto\s*(?:vi|6))\b", re.I)
@@ -36,8 +38,9 @@ PLAY_CUE = re.compile(
 # Keep the two language groups inside one explicitly closed outer group.
 EXCLUDE = re.compile(
     r"(?:\b(?:gta\s*(?:v|5|online|iv|4)|grand theft auto\s*(?:v|5|iv|4)|"
-    r"count.?down|waiting room|wait(?:ing)? for|coming soon|launch(?:es)? tomorrow|"
-    r"release date|giveaway|free key|twitch drops|badge|raffle|reaction|reacts?|"
+    r"count.?down|waiting room|wait(?:ing)? for|coming soon|coming\s+(?:at\s+)?midnight|"
+    r"stream\s+coming|premiere|pre.?launch|before launch|until launch|launch(?:es)? tomorrow|"
+    r"release(?: date)?|giveaway|free key|twitch drops|badge|raffle|reaction|reacts?|"
     r"news|review|trailer|teaser|leak(?:ed)?|rumou?r|speculation|theor(?:y|ies)|"
     r"concept|fan.?made|fake|modded|role.?play|\brp\b|lobby|hype|preview|"
     r"before gta|until gta|pre.?load|early access|24\s*/\s*7|24.?hour|"
@@ -47,6 +50,11 @@ EXCLUDE = re.compile(
     r"プレゼント|カウントダウン|倒數|抽獎)\b)",
     re.I,
 )
+
+
+def is_prelaunch(now: date | None = None, release_date: date = GTA6_RELEASE_DATE) -> bool:
+    """Fail closed until the official release date."""
+    return (now or datetime.now(timezone.utc).date()) < release_date
 
 
 def classify_title(title: str) -> tuple[bool, str]:
@@ -193,22 +201,33 @@ def main() -> int:
     candidates: list[dict] = []
     errors: list[str] = []
     stats: Counter = Counter()
-    for label, fn in (("YouTube", youtube_candidates), ("Twitch", twitch_candidates)):
-        try:
-            candidates.extend(fn(stats))
-        except requests.HTTPError as exc:
-            status = exc.response.status_code if exc.response is not None else "unknown"
-            message = f"{label} API HTTP {status}"
-            print(message, file=sys.stderr)
-            errors.append(message)
-        except (requests.RequestException, KeyError, ValueError) as exc:
-            message = f"{label} API error: {type(exc).__name__}"
-            print(message, file=sys.stderr)
-            errors.append(message)
+    prelaunch_blocked = is_prelaunch()
+    if prelaunch_blocked:
+        print(f"GTA VI discovery paused until official release date {GTA6_RELEASE_DATE.isoformat()}.")
+        stats["safety:prelaunch_blocked"] += 1
+    else:
+        for label, fn in (("YouTube", youtube_candidates), ("Twitch", twitch_candidates)):
+            try:
+                candidates.extend(fn(stats))
+            except requests.HTTPError as exc:
+                status = exc.response.status_code if exc.response is not None else "unknown"
+                message = f"{label} API HTTP {status}"
+                print(message, file=sys.stderr)
+                errors.append(message)
+            except (requests.RequestException, KeyError, ValueError) as exc:
+                message = f"{label} API error: {type(exc).__name__}"
+                print(message, file=sys.stderr)
+                errors.append(message)
 
     payload = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
-        "mode": "metadata_discovery_only_manual_review_required",
+        "mode": (
+            "prelaunch_blocked_metadata_discovery"
+            if prelaunch_blocked
+            else "metadata_discovery_only_manual_review_required"
+        ),
+        "official_release_date": GTA6_RELEASE_DATE.isoformat(),
+        "prelaunch_blocked": prelaunch_blocked,
         "candidate_count": len(candidates),
         "counts_by_platform": {
             "youtube": sum(c["platform"] == "youtube" for c in candidates),
@@ -218,12 +237,14 @@ def main() -> int:
         "candidates": candidates,
         "errors": errors,
         "safety": {
+            "prelaunch_blocked": prelaunch_blocked,
             "visual_gameplay_verified": False,
             "creator_permission_confirmed": False,
             "capture_allowed": False,
             "auto_publish": False,
             "rule": (
-                "A title/category match is only a lead. A human must inspect the "
+                "Before the official release date, discovery is paused and no candidates are accepted. "
+                "After release, a title/category match is only a lead: a human must inspect the "
                 "actual live content and separately confirm creator permission. "
                 "This discovery job never captures, downloads, or edits streams."
             ),
