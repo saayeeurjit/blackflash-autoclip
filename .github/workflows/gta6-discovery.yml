@@ -3,7 +3,7 @@ name: GTA VI live metadata discovery
 on:
   workflow_dispatch:
   schedule:
-    - cron: "17,47 * * * *"
+    - cron: "23 */2 * * *"
 
 permissions:
   contents: read
