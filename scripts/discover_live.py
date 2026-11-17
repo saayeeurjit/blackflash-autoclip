@@ -33,6 +33,7 @@ PLAY_CUE = re.compile(
     re.I,
 )
 # Reject promotional, speculative, non-gameplay, and known adjacent-game noise.
+# Keep the two language groups inside one explicitly closed outer group.
 EXCLUDE = re.compile(
     r"(?:\b(?:gta\s*(?:v|5|online|iv|4)|grand theft auto\s*(?:v|5|iv|4)|"
     r"count.?down|waiting room|wait(?:ing)? for|coming soon|launch(?:es)? tomorrow|"
@@ -43,7 +44,7 @@ EXCLUDE = re.compile(
     r"test(?:ing)? stream|stream announcement|give.?away)\b"
     r"|\b(?:sorteo|regalo|cuenta regresiva|en breve|pronto|reacción|noticias|"
     r"teoría|teorias|rumores|sorteio|ao vivo ate|contagem regressiva|"
-    r"プレゼント|カウントダウン|倒數|抽獎)\b",
+    r"プレゼント|カウントダウン|倒數|抽獎)\b)",
     re.I,
 )
 
