@@ -1,5 +1,6 @@
 import importlib.util
 import unittest
+from datetime import date
 from pathlib import Path
 
 SPEC = importlib.util.spec_from_file_location(
@@ -27,6 +28,18 @@ class TitleFilterTests(unittest.TestCase):
 
     def test_rejects_title_without_play_signal(self):
         self.assertFalse(module.classify_title("GTA VI live stream")[0])
+
+    def test_rejects_coming_midnight_announcement(self):
+        self.assertFalse(module.classify_title("GTA 6 stream coming midnight pure gameplay")[0])
+
+    def test_rejects_stream_coming_announcement(self):
+        self.assertFalse(module.classify_title("GTA VI gameplay stream coming Nov 19")[0])
+
+    def test_prelaunch_guard_blocks_before_release(self):
+        self.assertTrue(module.is_prelaunch(date(2026, 11, 17), date(2026, 11, 19)))
+
+    def test_prelaunch_guard_opens_on_release_date(self):
+        self.assertFalse(module.is_prelaunch(date(2026, 11, 19), date(2026, 11, 19)))
 
 
 if __name__ == "__main__":
