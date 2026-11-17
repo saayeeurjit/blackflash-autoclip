@@ -45,3 +45,14 @@ jobs:
           path: discovery-results.json
           if-no-files-found: error
           retention-days: 7
+
+      - name: Send safe discovery report to Cloudflare dashboard
+        env:
+          DASHBOARD_TOKEN: ${{ secrets.DASHBOARD_TOKEN }}
+        run: |
+          test -n "$DASHBOARD_TOKEN"
+          curl --fail-with-body --silent --show-error \
+            -X POST "https://blackflash-autoclip.pages.dev/api/discovery" \
+            -H "Authorization: Bearer $DASHBOARD_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data-binary @discovery-results.json
