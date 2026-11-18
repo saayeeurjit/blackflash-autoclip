@@ -13,6 +13,7 @@ import re
 import sys
 from collections import Counter
 from datetime import date, datetime, timezone
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 import requests
@@ -52,9 +53,24 @@ EXCLUDE = re.compile(
 )
 
 
-def is_prelaunch(now: date | None = None, release_date: date = GTA6_RELEASE_DATE) -> bool:
-    """Fail closed until the official release date."""
-    return (now or datetime.now(timezone.utc).date()) < release_date
+RELEASE_TIMEZONE = ZoneInfo(os.environ.get("GTA6_RELEASE_TIMEZONE", "Pacific/Auckland"))
+
+
+def is_prelaunch(
+    now: date | datetime | None = None,
+    release_date: date = GTA6_RELEASE_DATE,
+) -> bool:
+    """Fail closed until midnight on the official release date in the first-release timezone."""
+    if now is None:
+        current_release_date = datetime.now(RELEASE_TIMEZONE).date()
+    elif isinstance(now, datetime):
+        current_release_date = (
+            now.replace(tzinfo=timezone.utc) if now.tzinfo is None else now
+        ).astimezone(RELEASE_TIMEZONE).date()
+    else:
+        # Keep date-only calls deterministic for unit tests.
+        current_release_date = now
+    return current_release_date < release_date
 
 
 def classify_title(title: str) -> tuple[bool, str]:
@@ -243,7 +259,8 @@ def main() -> int:
             "capture_allowed": False,
             "auto_publish": False,
             "rule": (
-                "Before the official release date, discovery is paused and no candidates are accepted. "
+                "Before the official release date in the first-release timezone "
+                "(Pacific/Auckland by default), discovery is paused and no candidates are accepted. "
                 "After release, a title/category match is only a lead: a human must inspect the "
                 "actual live content and separately confirm creator permission. "
                 "This discovery job never captures, downloads, or edits streams."
