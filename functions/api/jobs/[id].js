@@ -1,4 +1,4 @@
-function authorised(request,env){return Boolean(env.DASHBOARD_TOKEN && request.headers.get('Authorization')===\`Bearer \${env.DASHBOARD_TOKEN}\`)}
+function authorised(request,env){return Boolean(env.DASHBOARD_TOKEN && request.headers.get('Authorization')==='Bearer '+env.DASHBOARD_TOKEN)}
 export async function onRequestPatch({request,env,params}){
   if(!authorised(request,env))return Response.json({error:'Worker authentication failed.'},{status:401});
   if(!env.DB)return Response.json({error:'D1 binding DB is missing.'},{status:503});
