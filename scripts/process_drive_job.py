@@ -123,35 +123,28 @@ def transcribe(path):
         return []
 
 def candidates(duration,peaks,scenes,segments):
-    moments=[]
-    for t in peaks+scenes:
-        start=max(0.0,t-10.0)
-        end=min(duration,start+38.0)
-        if end-start>=18:
-            moments.append((start,end))
-    moments.sort()
-    merged=[]
-    for a,b in moments:
-        if merged and a<=merged[-1][1]+5:
-            merged[-1]=(merged[-1][0],min(duration,max(merged[-1][1],b)))
-        else:
-            merged.append((a,b))
-    if not merged:
-        start=max(0.0,min(duration-35,duration*0.55-17.5))
-        merged=[(start,min(duration,start+35))]
+    events=sorted(set(peaks+scenes))
     ranked=[]
-    for a,b in merged:
+    for t in events:
+        a=max(0.0,min(duration-35.0,t-15.0))
+        b=min(duration,a+38.0)
+        if b-a<18:
+            continue
         energy=sum(1 for p in peaks if a<=p<=b)
         cuts=sum(1 for p in scenes if a<=p<=b)
         tx=" ".join(s["text"] for s in segments if s["end"]>=a and s["start"]<=b)
         reaction=bool(re.search(r"\b(what|no way|oh my|insane|bro|wow|let'?s go|unbelievable|crazy|holy)\b",tx,re.I))
         score=min(99,round(35+energy*3+cuts*2+(8 if reaction else 0),1))
         ranked.append((score,a,b,tx))
-    ranked.sort(reverse=True)
+    if not ranked:
+        a=max(0.0,min(duration-35.0,duration*0.55-17.5))
+        ranked=[(35.0,a,min(duration,a+35.0),"")]
+    ranked.sort(key=lambda x:x[0],reverse=True)
     chosen=[]
-    for score,a,b,tx in ranked:
-        if all(b<=x[2] or a>=x[3] for x in chosen):
-            chosen.append((score,a,b,tx))
+    for item in ranked:
+        score,a,b,tx=item
+        if all(b<=other[1] or a>=other[2] for other in chosen):
+            chosen.append(item)
         if len(chosen)>=5:
             break
     return chosen
