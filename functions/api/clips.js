@@ -1,4 +1,4 @@
-function ok(req,env){return Boolean(env.DASHBOARD_TOKEN && req.headers.get('Authorization')===\`Bearer \${env.DASHBOARD_TOKEN}\`)}
+function ok(req,env){return Boolean(env.DASHBOARD_TOKEN && req.headers.get('Authorization')==='Bearer '+env.DASHBOARD_TOKEN)}
 async function ensure(db){await db.prepare("CREATE TABLE IF NOT EXISTS clips (id TEXT PRIMARY KEY,title TEXT NOT NULL,source_name TEXT,source_url TEXT,duration_seconds REAL,score REAL DEFAULT 0,status TEXT NOT NULL DEFAULT 'review' CHECK(status IN ('review','approved','rejected')),drive_file_id TEXT,drive_url TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run()}
 export async function onRequestGet({request,env}){
   if(!ok(request,env))return Response.json({error:'Dashboard key required.'},{status:401});
