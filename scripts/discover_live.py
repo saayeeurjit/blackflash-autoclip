@@ -44,7 +44,7 @@ EXCLUDE = re.compile(
     r"release(?: date)?|giveaway|free key|twitch drops|badge|raffle|reaction|reacts?|"
     r"news|review|trailer|teaser|leak(?:ed)?|rumou?r|speculation|theor(?:y|ies)|"
     r"concept|fan.?made|fake|modded|role.?play|\brp\b|lobby|hype|preview|"
-    r"before gta|until gta|pre.?load|early access|24\s*/\s*7|24.?hour|"
+    r"before gta|until gta|pre.?load|24\s*/\s*7|24.?hour|"
     r"test(?:ing)? stream|stream announcement|give.?away)\b"
     r"|\b(?:sorteo|regalo|cuenta regresiva|en breve|pronto|reacción|noticias|"
     r"teoría|teorias|rumores|sorteio|ao vivo ate|contagem regressiva|"
