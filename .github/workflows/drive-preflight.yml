@@ -19,6 +19,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install preflight dependency
+        run: python -m pip install --disable-pip-version-check requests==2.32.3
       - name: Verify dashboard and both Google Drive accounts
         env:
           DASHBOARD_TOKEN: ${{ secrets.DASHBOARD_TOKEN }}
