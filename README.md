@@ -25,7 +25,7 @@ The root Flask/SQLAlchemy app, worker.py, Dockerfiles, and render.yaml are a leg
 - Primary Drive upload with optional backup Drive overflow. Each complete clip goes to one account; originals are never deleted.
 - Draft registration in the dashboard review queue. Approval remains manual.
 
-## Not implemented / important limits
+## Official Twitch clip helper\n\n- Dashboard includes an optional Twitch OAuth connection requesting only `clips:edit`.\n- A user can explicitly request a clip from a currently live Twitch channel through Twitch's official Create Clip API. This action creates/publishes a Twitch clip; it is never run automatically.\n- Twitch may reject a channel if clips are disabled or restricted. The returned edit link opens Twitch's own editor. Downloading the resulting clip for further editing remains a manual action through Twitch's supported controls.\n- This helper does not record the player, download full streams, auto-detect moments, or create clips from YouTube.\n\n## Not implemented / important limits
 
 - **No live stream recording.** The current workflow processes creator-supplied VOD files only.
 - It does not download from YouTube/Twitch watch pages or scrape streams. The input must be a video file accessible through the Google Drive account.
