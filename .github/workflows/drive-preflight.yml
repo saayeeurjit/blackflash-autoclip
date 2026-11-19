@@ -1,0 +1,88 @@
+name: Black Flash Drive preflight
+
+on:
+  push:
+    branches: [free-tier-migration]
+    paths:
+      - ".github/workflows/drive-preflight.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify dashboard and both Google Drive accounts
+        env:
+          DASHBOARD_TOKEN: ${{ secrets.DASHBOARD_TOKEN }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_PRIMARY_REFRESH_TOKEN: ${{ secrets.GOOGLE_PRIMARY_REFRESH_TOKEN }}
+          GOOGLE_PRIMARY_OUTPUT_FOLDER_ID: ${{ secrets.GOOGLE_PRIMARY_OUTPUT_FOLDER_ID }}
+          GOOGLE_BACKUP_REFRESH_TOKEN: ${{ secrets.GOOGLE_BACKUP_REFRESH_TOKEN }}
+          GOOGLE_BACKUP_OUTPUT_FOLDER_ID: ${{ secrets.GOOGLE_BACKUP_OUTPUT_FOLDER_ID }}
+        run: |
+          python - <<'PY'
+          import os, sys, requests
+          names = [
+              "DASHBOARD_TOKEN", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET",
+              "GOOGLE_PRIMARY_REFRESH_TOKEN", "GOOGLE_PRIMARY_OUTPUT_FOLDER_ID",
+              "GOOGLE_BACKUP_REFRESH_TOKEN", "GOOGLE_BACKUP_OUTPUT_FOLDER_ID"
+          ]
+          missing = [n for n in names if not os.getenv(n, "").strip()]
+          if missing:
+              print("MISSING_GITHUB_SECRETS: " + ", ".join(missing))
+              sys.exit(1)
+
+          dashboard = requests.get(
+              "https://blackflash-autoclip.pages.dev/api/jobs",
+              headers={"Authorization": "Bearer " + os.environ["DASHBOARD_TOKEN"]},
+              timeout=20
+          )
+          print("DASHBOARD_AUTH: " + ("OK" if dashboard.status_code == 200 else "FAILED_HTTP_" + str(dashboard.status_code)))
+
+          failed = dashboard.status_code != 200
+          for label in ("PRIMARY", "BACKUP"):
+              refresh = os.environ["GOOGLE_" + label + "_REFRESH_TOKEN"]
+              folder = os.environ["GOOGLE_" + label + "_OUTPUT_FOLDER_ID"]
+              token_response = requests.post(
+                  "https://oauth2.googleapis.com/token",
+                  data={
+                      "client_id": os.environ["GOOGLE_CLIENT_ID"],
+                      "client_secret": os.environ["GOOGLE_CLIENT_SECRET"],
+                      "refresh_token": refresh,
+                      "grant_type": "refresh_token"
+                  },
+                  timeout=20
+              )
+              if token_response.status_code != 200:
+                  try:
+                      code = token_response.json().get("error", "unknown")
+                  except Exception:
+                      code = "unknown"
+                  print(label + "_OAUTH: FAILED_" + str(code))
+                  failed = True
+                  continue
+              access = token_response.json()["access_token"]
+              folder_response = requests.get(
+                  "https://www.googleapis.com/drive/v3/files/" + folder,
+                  headers={"Authorization": "Bearer " + access},
+                  params={"fields": "id,name,mimeType"},
+                  timeout=20
+              )
+              if folder_response.status_code == 200 and folder_response.json().get("mimeType") == "application/vnd.google-apps.folder":
+                  print(label + "_DRIVE_FOLDER: OK")
+              else:
+                  print(label + "_DRIVE_FOLDER: FAILED_HTTP_" + str(folder_response.status_code))
+                  failed = True
+          if failed:
+              sys.exit(1)
+          print("PREFLIGHT_OK: no video was downloaded or processed.")
+          PY
