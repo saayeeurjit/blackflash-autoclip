@@ -39,7 +39,7 @@ $('#twitch-form')?.addEventListener('submit',async e=>{
     const clipRes=await fetch('https://api.twitch.tv/helix/clips?'+params.toString(),{method:'POST',headers});
     const clipData=await clipRes.json().catch(()=>({}));
     if(clipRes.status===401)throw new Error('Twitch authorization expired or clips:edit was not granted. Reconnect.');
-    if(clipRes.status===403)throw new Error('This channel may have disabled clips or restricted clip creation.');
+    if(clipRes.status===403)throw new Error('Twitch rejected clip creation (HTTP 403): '+(clipData.message||'No additional error message returned. Check that the connected account is eligible to create clips through the API.'));
     if(!clipRes.ok)throw new Error(clipData.message||'Twitch could not create this clip (HTTP '+clipRes.status+').');
     const clip=clipData.data?.[0];if(!clip?.id||!clip?.edit_url)throw new Error('Twitch did not return a clip edit link.');
     const clips=JSON.parse(localStorage.getItem('bftwitchclips')||'[]');
