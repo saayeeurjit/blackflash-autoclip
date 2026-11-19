@@ -38,12 +38,12 @@ jobs:
       - name: Process one creator-authorised VOD
         env:
           DASHBOARD_URL: https://blackflash-autoclip.pages.dev
-          DASHBOARD_TOKEN: \${{ secrets.DASHBOARD_TOKEN }}
-          GOOGLE_CLIENT_ID: \${{ secrets.GOOGLE_CLIENT_ID }}
-          GOOGLE_CLIENT_SECRET: \${{ secrets.GOOGLE_CLIENT_SECRET }}
-          GOOGLE_PRIMARY_REFRESH_TOKEN: \${{ secrets.GOOGLE_PRIMARY_REFRESH_TOKEN }}
-          GOOGLE_PRIMARY_OUTPUT_FOLDER_ID: \${{ secrets.GOOGLE_PRIMARY_OUTPUT_FOLDER_ID }}
-          GOOGLE_BACKUP_REFRESH_TOKEN: \${{ secrets.GOOGLE_BACKUP_REFRESH_TOKEN }}
-          GOOGLE_BACKUP_OUTPUT_FOLDER_ID: \${{ secrets.GOOGLE_BACKUP_OUTPUT_FOLDER_ID }}
-          JOB_ID: \${{ inputs.job_id }}
+          DASHBOARD_TOKEN: ${{ secrets.DASHBOARD_TOKEN }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_PRIMARY_REFRESH_TOKEN: ${{ secrets.GOOGLE_PRIMARY_REFRESH_TOKEN }}
+          GOOGLE_PRIMARY_OUTPUT_FOLDER_ID: ${{ secrets.GOOGLE_PRIMARY_OUTPUT_FOLDER_ID }}
+          GOOGLE_BACKUP_REFRESH_TOKEN: ${{ secrets.GOOGLE_BACKUP_REFRESH_TOKEN }}
+          GOOGLE_BACKUP_OUTPUT_FOLDER_ID: ${{ secrets.GOOGLE_BACKUP_OUTPUT_FOLDER_ID }}
+          JOB_ID: ${{ inputs.job_id }}
         run: python scripts/process_drive_job.py
